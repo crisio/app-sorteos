@@ -89,24 +89,43 @@ main{max-width:1160px;margin:auto;padding:8px 16px 36px;display:grid;gap:20px 44
 <p id="none" class="hint">Todavía no hay ganadores. Girá la tómbola para sacar el primero.</p><ol id="wins"></ol></div>
 <div class="p"><div class="row sp"><h2>Participantes</h2><b id="tot"></b></div>
 <textarea id="names" spellcheck="false" aria-label="Participantes, uno por línea"></textarea>
-<p class="hint" id="demo"><b>Lista de ejemplo.</b> Borrala y pegá la tuya; queda guardada solo en este teléfono.</p>
 <p class="hint">Un nombre por línea. Si un nombre aparece dos veces, tiene doble oportunidad.</p></div>
 </section>
 </main>
 <script>{
 const $=i=>document.getElementById(i),KEY='sorteos-tombola-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const LIST=`Ana Ejemplo
-Beto Ejemplo
-Carla Ejemplo
-Diego Ejemplo
-Elena Ejemplo
-Félix Ejemplo
-Gloria Ejemplo
-Hugo Ejemplo
-Inés Ejemplo
-Julio Ejemplo
-Karla Ejemplo
-Leo Ejemplo`;
+const LIST=`Juan Pacheco
+Dani Hernandez
+Elyin Bladimir
+Yair Posas
+Samuel Ordóñez
+Kevin López
+Benjamin Zaldivar
+Josué Gale
+Jason Delattibodier
+Lourdes
+Dariela Zamora
+Ruber
+Wilder
+Alex Alvarado
+Iván Ruiz
+Anthony
+Edson Gómez
+Marvin Sarmiento
+Pablo Pacheco
+Luis Miguel
+Josué Mendoza
+Elmer David
+Cristian
+Fredy Santos
+Olvin
+Ronald
+Marvin Cortez
+Jonathan
+Steven López
+Julissa Senn
+Anthony Senn
+Jordie Delattibodier`;
 let S={brand:'Smoke Club',title:'Gran sorteo',names:LIST,prize:'',count:1,out:true,snd:true,wins:[]};
 let busy=false,left=0,old=null,timer=0;
 const parse=()=>S.names.split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean);
@@ -225,7 +244,6 @@ function reveal(){
 function ui(){
   const n=pool().length,all=parse().length;
   $('tot').textContent=n===all?`${all} en total`:`Quedan ${n} de ${all}`;
-  $('demo').hidden=S.names!==LIST;
   $('count').textContent=S.count;
   $('go').disabled=busy||!n;
   $('go').textContent=busy?'Girando…':!n?(all?'Ya salieron todos':'Agregá participantes'):S.count>1?`Girar ${S.count} veces`:'Girar la tómbola';
@@ -262,6 +280,7 @@ $('copy').onclick=async()=>{const t=[S.brand,S.title].filter(Boolean).join(' · 
 function start(d){
   try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
   if(d?.wins)Object.assign(S,d);
+  if(/^Ana Ejemplo\nBeto Ejemplo/.test(S.names)){S.names=LIST;S.wins=[]} // quien ya abrió la versión con la lista de ejemplo
   for(const i of['brand','title','names','prize'])$(i).value=S[i];$('out').checked=S.out;$('snd').checked=S.snd;
   ro.observe(cv);fill();ui();document.fonts?.ready.then(()=>wake(.1));
 }

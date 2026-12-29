@@ -67,6 +67,6 @@ curl -I https://sorteos.pensolabs.com    # 200
 
 Cada push a `main` que cambie `docs/` se publica solo.
 
-## Privacidad
+## Participantes
 
-No subir listas reales de participantes: el sitio es público. La lista se pega en la app y se guarda solo en el navegador de ese teléfono (`localStorage`).
+La lista inicial está en `const LIST` dentro de `docs/index.html` y es pública. Los cambios que se hacen en la app se guardan solo en el navegador de ese teléfono (`localStorage`).
