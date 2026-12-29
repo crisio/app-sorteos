@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>App Sorteos</title>
+<meta name="claude:search" content="Tómbola digital para hacer sorteos con una lista de nombres. La persona pega los participantes, gira la tómbola y sale un papelito ganador al azar, con nombre del negocio, premios, tiradas seguidas, historial de ganadores y una vista limpia para grabar la pantalla del teléfono. Página amarilla de feria con una tómbola animada llena de papelitos. También: rifa, ruleta de nombres, sorteador, raffle drum, random name picker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffc62b">
+<meta property="og:title" content="App Sorteos">
+<meta property="og:description" content="Tómbola de nombres para hacer sorteos desde el teléfono.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
+<style>
+:root{--bg:#ffc62b;--ink:#32103d;--hot:#d6165f;--paper:#fffdf6;--line:#32103d2e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:light;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.d{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:25px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff}
+button.soft{background:#32103d17;color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=text],textarea{width:100%;border:2px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;font-size:16px}
+label{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.sp{justify-content:space-between}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1160px;margin:auto;padding:14px 16px 0}
+header .d{font-size:24px}header small{font-size:14px;font-weight:600}
+main{max-width:1160px;margin:auto;padding:8px 16px 36px;display:grid;gap:20px 44px;grid-template-columns:minmax(0,1fr)}
+#stage{text-align:center}
+#brand,#title{text-align:center;background:none;border:0;border-bottom:2px dashed transparent;border-radius:0;padding:4px}
+#brand{font:400 clamp(38px,11vw,58px)/1.05 "Lilita One",Figtree,sans-serif;padding:0}
+#title{font-size:19px;font-weight:700;padding:0 4px 4px}
+#brand:hover,#title:hover,#brand:focus,#title:focus{border-color:var(--ink)}
+#last{display:none;flex-wrap:wrap;gap:8px;justify-content:center;min-height:36px;margin-top:14px}
+#last span{background:var(--paper);border-radius:6px;padding:4px 12px;font-weight:700}
+#exit{display:none}
+.rec header,.rec #side,.rec #msg{display:none}
+.rec main{display:block;padding:0 16px;max-width:600px}
+.rec #stage{position:static;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-block:44px 20px}
+.rec #box{width:min(100%,50vh)}.rec #last{display:flex}
+.rec #exit{display:block;position:absolute;top:4px;right:6px;width:44px;padding:0;background:none;color:var(--ink);opacity:.45;font-size:24px}
+#box{position:relative;max-width:540px;margin:auto}
+#cv{display:block;width:100%;aspect-ratio:1/1.02}
+#card{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#card>div{pointer-events:auto;width:min(92%,420px);background:var(--paper);padding:24px 20px 20px;border-radius:6px;box-shadow:0 14px 0 #32103d33;transform:rotate(-2deg);animation:open .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes open{from{transform:rotate(-14deg) scale(.25,.08)}}
+#card p{margin:0;font-weight:600}
+#who{font-size:clamp(34px,9vw,52px);color:var(--hot);overflow-wrap:anywhere;margin:6px 0 14px}
+#go{font:400 26px/1 "Lilita One",Figtree,sans-serif;background:var(--hot);width:min(100%,400px);min-height:66px;border-radius:18px;box-shadow:0 6px 0 #8d0b3c}
+#go:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8d0b3c}
+#msg{min-height:44px;margin:12px 0 0;font-weight:600;display:flex;gap:10px;justify-content:center;align-items:center}
+</style>
+<header><span class="d">App Sorteos</span><button id="rec" class="soft">Modo grabación</button></header>
+<main>
+<section id="stage">
+<input id="brand" type="text" aria-label="Nombre del negocio" placeholder="Nombre del negocio" maxlength="30">
+<input id="title" type="text" aria-label="Nombre del sorteo" placeholder="Nombre del sorteo" maxlength="50">
+<div id="box"><canvas id="cv" role="img" aria-label="Tómbola con los papelitos de los participantes"></canvas>
+<div id="card" hidden><div><p id="what"></p><div id="who" class="d" aria-live="assertive"></div><button id="close">Seguir</button></div></div></div>
+<button id="go">Girar la tómbola</button>
+<div id="last" aria-hidden="true"></div>
+<button id="exit" aria-label="Salir del modo grabación">×</button>
+<div id="msg"><span id="txt" role="status"></span><button id="undo" class="soft" hidden>Deshacer</button></div>
+</section>
+<style>
+#side{display:grid;gap:16px;align-content:start}
+.p{background:var(--paper);border-radius:20px;padding:20px;display:grid;gap:14px}
+.step{display:flex;align-items:center;gap:6px}.step button{width:44px;padding:0;font-size:22px}
+.step output{min-width:34px;text-align:center;font-weight:700;font-size:20px}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--hot);flex:none}
+#wins{list-style:none;margin:0;padding:0}
+#wins li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#wins .n{font-size:24px;color:var(--hot)}#wins b{display:block;font-size:18px;line-height:1.25;overflow-wrap:anywhere}#wins small{font-size:14px}
+#names{height:270px;resize:vertical;line-height:1.6}
+.hint{margin:0;font-size:14px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}#stage{position:sticky;top:8px;align-self:start}}
+</style>
+<section id="side">
+<div class="p"><h2>Esta tirada</h2>
+<div><label for="prize">Premio (opcional)</label><input id="prize" type="text" maxlength="60" placeholder="Ej. Canasta navideña"></div>
+<div class="row sp"><b id="cl">Tiradas seguidas</b><div class="step" role="group" aria-labelledby="cl"><button class="soft" id="less" aria-label="Menos tiradas">−</button><output id="count">1</output><button class="soft" id="more" aria-label="Más tiradas">+</button></div></div>
+<label class="chk"><input type="checkbox" id="out">El que gana sale de la tómbola</label>
+<label class="chk"><input type="checkbox" id="snd">Sonido</label></div>
+<div class="p"><div class="row sp"><h2>Ganadores</h2><div class="row"><button class="soft" id="copy">Copiar</button><button class="soft" id="reset">Reiniciar</button></div></div>
+<p id="none" class="hint">Todavía no hay ganadores. Girá la tómbola para sacar el primero.</p><ol id="wins"></ol></div>
+<div class="p"><div class="row sp"><h2>Participantes</h2><b id="tot"></b></div>
+<textarea id="names" spellcheck="false" aria-label="Participantes, uno por línea"></textarea>
+<p class="hint" id="demo"><b>Lista de ejemplo.</b> Borrala y pegá la tuya; queda guardada solo en este teléfono.</p>
+<p class="hint">Un nombre por línea. Si un nombre aparece dos veces, tiene doble oportunidad.</p></div>
+</section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),KEY='sorteos-tombola-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const LIST=`Ana Ejemplo
+Beto Ejemplo
+Carla Ejemplo
+Diego Ejemplo
+Elena Ejemplo
+Félix Ejemplo
+Gloria Ejemplo
+Hugo Ejemplo
+Inés Ejemplo
+Julio Ejemplo
+Karla Ejemplo
+Leo Ejemplo`;
+let S={brand:'Smoke Club',title:'Gran sorteo',names:LIST,prize:'',count:1,out:true,snd:true,wins:[]};
+let busy=false,left=0,old=null,timer=0;
+const parse=()=>S.names.split(/[\n;,]+/).map(s=>s.trim()).filter(Boolean);
+// Quedan en la tómbola: la lista menos una aparición por cada ganador
+const pool=()=>{const a=parse();if(S.out)for(const w of S.wins){const i=a.indexOf(w.name);if(i>=0)a.splice(i,1)}return a};
+// Azar criptográfico sin sesgo
+const rnd=n=>{const u=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%n};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const say=(t,u)=>{$('txt').textContent=t;$('undo').hidden=!u};
+
+/* ---- Tómbola ---- */
+const cv=$('cv'),c=cv.getContext('2d'),COL=['#fffdf6','#ffd75e','#ff9dbd','#7fe0d4','#ffb07a'];
+let W=0,H=0,B=[],r=.1,ang=0,om=0,spin=0,run=0,last=0,raf=0,pick=null,conf=[];
+function fill(){
+  const a=pool(),show=a.map((n,i)=>[Math.random(),n]).sort((x,y)=>x[0]-y[0]).slice(0,60).map(x=>x[1]);
+  r=Math.min(.17,Math.sqrt(.36/Math.max(1,show.length)));
+  B=show.map((n,i)=>{const t=Math.random()*6.28,q=Math.sqrt(Math.random())*.75;return{n,x:Math.cos(t)*q,y:Math.sin(t)*q,vx:0,vy:0,a:Math.random()*.8-.4,w:0,c:COL[i%5]}});
+  if(calm)for(let i=0;i<300;i++)step(1/120);
+  wake(3);
+}
+function step(h){
+  const L=1-r;
+  for(const b of B){
+    b.vy+=9*h;b.vx*=.999;b.vy*=.999;
+    if(om>1&&Math.random()<.006){b.vx+=(Math.random()-.5)*5;b.vy-=Math.random()*4}
+    b.x+=b.vx*h;b.y+=b.vy*h;b.a+=b.w*h;b.w*=.985;
+    const d=Math.hypot(b.x,b.y);
+    if(d>L){const nx=b.x/d,ny=b.y/d,v=b.vx*nx+b.vy*ny;b.x=nx*L;b.y=ny*L;
+      if(v>0){b.vx-=1.35*v*nx;b.vy-=1.35*v*ny}
+      const tx=-ny,ty=nx,s=(om-(b.vx*tx+b.vy*ty))*.09;b.vx+=s*tx;b.vy+=s*ty;b.w+=s*2;
+      if(v>1.6)tick()}
+  }
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){
+    const p=B[i],q=B[j],x=q.x-p.x,y=q.y-p.y,d2=x*x+y*y;
+    if(d2<4*r*r&&d2>1e-9){const d=Math.sqrt(d2),nx=x/d,ny=y/d,o=(2*r-d)*.4;
+      p.x-=nx*o;p.y-=ny*o;q.x+=nx*o;q.y+=ny*o;
+      const v=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny;if(v<0){const k=v*.6;p.vx+=k*nx;p.vy+=k*ny;q.vx-=k*nx;q.vy-=k*ny;p.w-=k*.3;q.w+=k*.3}}
+  }
+}
+function slip(b,x,y,s,R){
+  const w=r*R*3.3*s,h=r*R*1.3*s,f=h*.52;
+  c.save();c.translate(x,y);c.rotate(b.a);
+  c.fillStyle='#00000030';c.fillRect(-w/2+2,-h/2+3,w,h);
+  c.fillStyle=b.c;c.fillRect(-w/2,-h/2,w,h);
+  c.fillStyle='#32103d18';c.fillRect(-w/2,h*.32,w,h*.18);
+  c.fillStyle='#32103d';c.font=`700 ${f}px Figtree,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+  let t=b.n;if(c.measureText(t).width>w*.92)t=t.split(/\s+/)[0];
+  c.fillText(t,0,0,w*.92);c.restore();
+}
+function draw(){
+  const X=W/2,Y=W*.475,R=W*.41,z=W/540;
+  c.clearRect(0,0,W,H);
+  // rayos de feria y sombra
+  c.fillStyle='#ffd766';for(let i=0;i<12;i++){const t=i*Math.PI/6;c.beginPath();c.moveTo(X,Y);c.arc(X,Y,W*.52,t,t+.26);c.fill()}
+  c.fillStyle='#32103d2b';c.beginPath();c.ellipse(X,H*.965,W*.4,W*.022,0,0,7);c.fill();
+  // base
+  c.lineCap='round';c.lineWidth=24*z;
+  for(const s of[-1,1]){c.strokeStyle=s<0?'#d6165f':'#a90f49';c.beginPath();c.moveTo(X+s*W*.08,Y);c.lineTo(X+s*W*.31,H*.945);c.stroke()}
+  c.strokeStyle='#8d0b3c';c.lineWidth=20*z;c.beginPath();c.moveTo(X-W*.36,H*.95);c.lineTo(X+W*.36,H*.95);c.stroke();
+  // perillas y aro
+  for(let i=0;i<10;i++){const t=ang+i*Math.PI/5;c.fillStyle=i%2?'#fffdf6':'#0fa596';c.beginPath();c.arc(X+Math.cos(t)*R*1.1,Y+Math.sin(t)*R*1.1,11*z,0,7);c.fill()}
+  c.fillStyle='#d6165f';c.beginPath();c.arc(X,Y,R*1.085,0,7);c.fill();
+  c.fillStyle='#ff5c93';c.beginPath();c.arc(X,Y-2*z,R*1.045,0,7);c.fill();
+  const g=c.createLinearGradient(0,Y-R,0,Y+R);g.addColorStop(0,'#6b2a78');g.addColorStop(1,'#32103d');
+  c.fillStyle=g;c.beginPath();c.arc(X,Y,R,0,7);c.fill();
+  c.save();c.beginPath();c.arc(X,Y,R,0,7);c.clip();
+  c.strokeStyle='#ffffff1c';c.lineWidth=5*z;for(let i=0;i<10;i++){const t=ang+i*Math.PI/5;c.beginPath();c.moveTo(X,Y);c.lineTo(X+Math.cos(t)*R,Y+Math.sin(t)*R);c.stroke()}
+  for(const b of B)if(b!==pick?.b)slip(b,X+b.x*R,Y+b.y*R,1,R);
+  c.strokeStyle='#ffffff40';c.lineWidth=9*z;c.beginPath();c.arc(X,Y,R*.93,3.5,4.4);c.stroke();
+  c.restore();
+  if(pick){const e=1-(1-pick.t)**3,b=pick.b;slip({...b,a:b.a*(1-e)},X+b.x*R*(1-e),Y+b.y*R*(1-e),1+e*Math.min(3,.24/r),R)}
+  for(const p of conf){c.save();c.translate(p.x*W,p.y*W);c.rotate(p.a);c.fillStyle=p.c;c.fillRect(-5*z,-3*z,10*z,6*z);c.restore()}
+}
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000||.016);last=now;
+  if(spin>0){spin-=dt;om+=(3-om)*dt*3;if(spin<=0)grab()}else om*=Math.exp(-dt*2.4);
+  ang+=om*dt;for(let i=0;i<4;i++)step(dt/4);
+  if(pick&&pick.t<1){pick.t=Math.min(1,pick.t+dt/.75);if(pick.t===1)reveal()}
+  for(const p of conf){p.vy+=1.1*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt}
+  conf=conf.filter(p=>p.y<1.1);
+  draw();run-=dt;
+  raf=run>0||spin>0||conf.length||(pick&&pick.t<1)?requestAnimationFrame(frame):0;
+}
+function wake(s){run=Math.max(run,s);if(calm){draw();return}if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
+const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);draw()});
+
+/* ---- Sonido ---- */
+let ac=null,lt=0;
+const note=(f,t,d,v,k)=>{if(!ac||!S.snd)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=k;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)};
+const tick=()=>{const n=performance.now();if(spin>0&&n-lt>55){lt=n;note(500+Math.random()*500,0,.04,.05,'triangle')}};
+
+/* ---- Sorteo ---- */
+let win=null;
+function begin(){
+  clearTimeout(timer);$('card').hidden=true;pick=null;conf=[];
+  const a=pool();if(!a.length){left=0;busy=false;ui();return}
+  busy=true;left--;win=a[rnd(a.length)];
+  if(!B.length||!B.some(b=>b.n===win)){fill();if(!B.some(b=>b.n===win))B[0].n=win}
+  say('Girando…');ui();
+  if(calm)return reveal();
+  spin=3.2;wake(4);
+}
+function grab(){const m=B.filter(b=>b.n===win);pick={b:m[0],t:0}}
+function reveal(){
+  S.wins.push({name:win,prize:S.prize.trim(),at:Date.now()});old=null;save();
+  if(S.out&&pick)B=B.filter(b=>b!==pick.b);
+  $('who').textContent=win;$('what').textContent=S.prize.trim()?'Gana: '+S.prize.trim():'Tirada '+S.wins.length;
+  $('card').hidden=false;pick=null;
+  [523,659,784,1047].forEach((f,i)=>note(f,i*.11,.4,.12,'triangle'));
+  if(!calm){conf=Array.from({length:90},(_,i)=>({x:.5,y:.45,vx:(Math.random()-.5)*1.3,vy:-Math.random()*1.1,a:0,w:Math.random()*12-6,c:['#d6165f','#0fa596','#fffdf6','#ff7a2f'][i%4]}));wake(2)}else fill();
+  if(!pool().length)left=0;
+  if(left>0){say(left===1?'Falta 1 tirada':`Faltan ${left} tiradas`);timer=setTimeout(begin,2600)}
+  else{busy=false;say('')}
+  ui();
+}
+function ui(){
+  const n=pool().length,all=parse().length;
+  $('tot').textContent=n===all?`${all} en total`:`Quedan ${n} de ${all}`;
+  $('demo').hidden=S.names!==LIST;
+  $('count').textContent=S.count;
+  $('go').disabled=busy||!n;
+  $('go').textContent=busy?'Girando…':!n?(all?'Ya salieron todos':'Agregá participantes'):S.count>1?`Girar ${S.count} veces`:'Girar la tómbola';
+  for(const i of['names','out','prize','less','more','reset'])$(i).disabled=busy;
+  $('copy').disabled=!S.wins.length;if(!S.wins.length)$('reset').disabled=true;
+  $('close').textContent=left>0?'Parar aquí':'Seguir';
+  $('none').hidden=!!S.wins.length;
+  $('last').replaceChildren(...S.wins.slice(-6).map(w=>{const e=document.createElement('span');e.textContent=w.name;return e}));
+  $('wins').replaceChildren(...S.wins.map((w,i)=>{
+    const li=document.createElement('li'),no=document.createElement('span'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small'),x=document.createElement('button');
+    no.className='n d';no.textContent=i+1;b.textContent=w.name;
+    s.textContent=(w.prize?w.prize+' · ':'')+new Date(w.at).toLocaleTimeString('es-HN',{hour:'numeric',minute:'2-digit'});
+    x.className='soft';x.textContent='Quitar';x.disabled=busy;x.setAttribute('aria-label','Quitar a '+w.name+' de los ganadores');
+    x.onclick=()=>{old=[...S.wins];S.wins.splice(i,1);save();fill();say('Se quitó a '+w.name,true);ui()};
+    d.append(b,s);li.append(no,d,x);return li}).reverse());
+}
+$('go').onclick=()=>{try{ac??=new AudioContext();ac.resume()}catch{}
+  left=S.out?Math.min(S.count,pool().length):S.count;$('box').scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'});begin()};
+$('close').onclick=()=>{clearTimeout(timer);left=0;busy=false;$('card').hidden=true;say('');ui();wake(1)};
+$('less').onclick=()=>{S.count=Math.max(1,S.count-1);save();ui()};
+$('more').onclick=()=>{S.count=Math.min(50,S.count+1);save();ui()};
+$('names').oninput=e=>{S.names=e.target.value;save();fill();ui()};
+$('brand').oninput=e=>{S.brand=e.target.value;save()};
+const rec=on=>{document.body.classList.toggle('rec',on);for(const i of['brand','title'])$(i).readOnly=on;document.activeElement?.blur();scrollTo(0,0)};
+$('rec').onclick=()=>rec(true);$('exit').onclick=()=>rec(false);
+$('title').oninput=e=>{S.title=e.target.value;save()};
+$('prize').oninput=e=>{S.prize=e.target.value;save()};
+$('out').onchange=e=>{S.out=e.target.checked;save();fill();ui()};
+$('snd').onchange=e=>{S.snd=e.target.checked;save()};
+$('reset').onclick=()=>{old=S.wins;S.wins=[];$('card').hidden=true;save();fill();say('Sorteo reiniciado, todos adentro',true);ui()};
+$('undo').onclick=()=>{if(old)S.wins=old;old=null;save();fill();say('');ui()};
+$('copy').onclick=async()=>{const t=[S.brand,S.title].filter(Boolean).join(' · ')+'\n'+S.wins.map((w,i)=>`${i+1}. ${w.name}${w.prize?' ('+w.prize+')':''}`).join('\n');
+  try{await navigator.clipboard.writeText(t);say('Ganadores copiados')}catch{say('El navegador no dejó copiar')}};
+function start(d){
+  try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+  if(d?.wins)Object.assign(S,d);
+  for(const i of['brand','title','names','prize'])$(i).value=S[i];$('out').checked=S.out;$('snd').checked=S.snd;
+  ro.observe(cv);fill();ui();document.fonts?.ready.then(()=>wake(.1));
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}</script>
+</body></html>
